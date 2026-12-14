@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>耳蝸行波 Cochlear Traveling Wave</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#0b1220;color:#e8eef7}
+header{padding:20px 16px 8px;max-width:1080px;margin:auto}h1{margin:0;font-size:clamp(24px,5vw,40px)}
+.sub{color:#9fb3c8;margin:6px 0}.banner{background:#3a2b12;border:1px solid #a97b2f;color:#ffd98a;border-radius:10px;padding:10px 12px;margin:12px 0;font-size:14px}
+main{max-width:1080px;margin:auto;padding:8px 16px 24px;display:grid;gap:14px}
+.card{background:#131e33;border:1px solid #263650;border-radius:14px;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{font-size:13px;color:#9fb3c8;display:block}input[type=range]{width:100%}
+.val{color:#fff;font-weight:700}button{background:#1d6fb8;color:#fff;border:0;border-radius:9px;padding:9px 13px;cursor:pointer;font-size:15px}
+button.alt{background:#243650}button:active{transform:scale(.98)}
+canvas{width:100%;height:auto;display:block;background:#0a0f1c;border-radius:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#0a0f1c;border-radius:10px;padding:10px}.stat b{font-size:20px;display:block}.stat span{font-size:12px;color:#9fb3c8}
+footer{max-width:1080px;margin:auto;padding:0 16px 28px;color:#7d90a8;font-size:13px;line-height:1.6}
+code{color:#ffd98a}
+</style></head><body>
+<header><h1>🐚 耳蝸行波 Cochlear Traveling Wave</h1>
+<p class="sub">基底膜傳輸線模型：頻率依位置分工（tonotopy），行波在特徵頻率處達到峰值後迅速衰減。</p>
+<div class="banner">⚠️ 簡化教學模型（示意）：耦合振子鏈近似，非完整耳蝸力學，<b>非醫療建議</b>，不能用於聽力診斷。</div></header>
+<main>
+<section class="card"><div class="grid">
+<div><label>刺激頻率 <span class="val" id="fVal"></span></label><input id="freq" type="range" min="0" max="1000" value="520"></div>
+<div><label>音量（相對 dB）<span class="val" id="lVal"></span></label><input id="level" type="range" min="0" max="80" value="50"></div>
+<div><label>阻尼係數 ζ <span class="val" id="dVal"></span></label><input id="damp" type="range" min="2" max="40" value="10"></div>
+<div><label>流體耦合強度 β <span class="val" id="cVal"></span></label><input id="coup" type="range" min="100" max="4000" step="50" value="900"></div>
+</div>
+<p><button id="playBtn">▶ 播放純音</button> <button class="alt" data-f="250">250 Hz</button> <button class="alt" data-f="1000">1 kHz</button> <button class="alt" data-f="4000">4 kHz</button> <button class="alt" data-f="10000">10 kHz</button></p>
+</section>
+<section class="card"><canvas id="cv" width="980" height="420"></canvas>
+<p class="sub">橘線＝振幅包絡 |Y(x)|；青線＝此刻基底膜位移（動畫相位）；虛線＝峰值位置。橫軸：基部（高頻）→ 頂部（低頻），全長約 35 mm（示意）。</p></section>
+<section class="card"><div class="stats">
+<div class="stat"><span>包絡峰值位置</span><b id="sPeak">—</b></div>
+<div class="stat"><span>峰值處特徵頻率 CF</span><b id="sCF">—</b></div>
+<div class="stat"><span>峰值相對振幅</span><b id="sAmp">—</b></div>
+<div class="stat"><span>峰值相位落後</span><b id="sPhase">—</b></div>
+<div class="stat"><span>基部 / 頂部剛度比</span><b id="sStiff">—</b></div>
+</div></section>
+<section class="card"><h2>模型</h2>
+<p>基底膜切成 N=140 段，每段質量 m、剛度 k(x) 隨位置指數下降、阻尼 c=2ζ√(k·m)。特徵頻率採 Greenwood 式頻率—位置映射的簡化版 <code>CF(x)=16000·exp(−4.6x) Hz</code>（x=0 基部、x=1 頂部），故 k(x)=(2π·CF)²·m。耳蝸液以傳輸線（transmission-line）近似：跨膜壓力差 P(x) 滿足</p>
+<p><code>P″(x) = iβ·P(x)/z(x)</code>，其中正規化基底膜阻抗 <code>z = 2ζr + i(1−r²)</code>、r=CF(x)/f，β 為流體耦合強度；邊界條件 P(0)=輸入壓力、P(1)=0（頂部壓力釋放）。以複數三對角線性系統（Thomas 演算法）解 P，再由 <code>Y ∝ P/(r²−1+i2ζr)</code> 得位移。基部區 r≫1 時方程式為振盪型（行波傳播、波長漸短），越過 CF≈f 後轉為指數衰減型（截止）——這正是 von Békésy 行波的核心現象（簡化模型，未含外毛細胞主動放大）。</p></section>
+</main>
+<footer>免責聲明：本網站為非營利教育用途之簡化教學模型（示意資料），非醫療建議、非聽力檢測工具；聽力問題請諮詢耳鼻喉科醫師與聽力師。內容僅供學習參考，不保證正確性。</footer>
+<script>
+"use strict";
+var N=140, LENGTH_MM=35;
+function cfAt(x){return 16000*Math.exp(-4.6*x);}            // 特徵頻率 Hz
+function placeOfFreq(f){return Math.log(16000/f)/4.6;}      // 反映射 x∈[0,1]
+function stiffnessAt(x){var w=2*Math.PI*cfAt(x);return w*w;} // m=1
+// 複數三對角求解（Thomas）：a 下對角, b 主對角, c 上對角, d 右端，皆 [re,im] 陣列
+function cdiv(p,q){var den=q[0]*q[0]+q[1]*q[1];return [(p[0]*q[0]+p[1]*q[1])/den,(p[1]*q[0]-p[0]*q[1])/den];}
+function cmul(p,q){return [p[0]*q[0]-p[1]*q[1],p[0]*q[1]+p[1]*q[0]];}
+function solve(freq,opts){
+  opts=opts||{};var level=(opts.level==null?50:opts.level),zeta=(opts.zeta==null?0.08:opts.zeta),beta=(opts.coupling==null?900:opts.coupling);
+  var amp=Math.pow(10,(level-50)/20),h=1/(N-1),coef=beta*h*h;
+  var a=[],b=[],c=[],d=[],i,x,r,z,iz;
+  for(i=0;i<N;i++){x=i/(N-1);r=cfAt(x)/freq;
+    z=[2*zeta*r,1-r*r];iz=cdiv([0,1],z);           // i/z
+    a.push([1,0]);c.push([1,0]);
+    b.push([-2-coef*iz[0],-coef*iz[1]]);d.push([0,0]);}
+  b[0]=[1,0];c[0]=[0,0];d[0]=[amp,0];               // 基部輸入壓力
+  b[N-1]=[1,0];a[N-1]=[0,0];d[N-1]=[0,0];           // 頂部壓力釋放
+  var cp=[],dp=[];
+  cp.push(cdiv(c[0],b[0]));dp.push(cdiv(d[0],b[0]));
+  for(i=1;i<N;i++){var m1=cmul(a[i],cp[i-1]);var den=[b[i][0]-m1[0],b[i][1]-m1[1]];
+    cp.push(i<N-1?cdiv(c[i],den):[0,0]);
+    var m2=cmul(a[i],dp[i-1]);dp.push(cdiv([d[i][0]-m2[0],d[i][1]-m2[1]],den));}
+  var P=new Array(N);P[N-1]=dp[N-1];
+  for(i=N-2;i>=0;i--){var m3=cmul(cp[i],P[i+1]);P[i]=[dp[i][0]-m3[0],dp[i][1]-m3[1]];}
+  var Y=P.map(function(p,j){var rr=cfAt(j/(N-1))/freq;
+    return cdiv(p,[rr*rr-1,2*zeta*rr]);});
+  var env=Y.map(function(y){return Math.hypot(y[0],y[1]);});
+  var phase=Y.map(function(y){return Math.atan2(y[1],y[0]);});
+  return {freq:freq,Y:Y,P:P,env:env,phase:phase,peak:peakIndex(env)};
+}
+function peakIndex(env){var p=0;for(var i=1;i<env.length;i++)if(env[i]>env[p])p=i;return p;}
+function displacementAt(sol,t){var w=2*Math.PI*sol.freq;return sol.Y.map(function(y){
+  return y[0]*Math.cos(w*t)-y[1]*Math.sin(w*t);});} // Re(Y e^{iwt})，t 為縮放時間
+
+var state={freq:1000,level:50,zeta:0.10,coupling:900,sol:null,t0:0};
+var $=function(id){return document.getElementById(id);};
+function fmtF(f){return f>=1000?(f/1000).toFixed(2)+" kHz":Math.round(f)+" Hz";}
+function update(){
+  state.sol=solve(state.freq,{level:state.level,zeta:state.zeta,coupling:state.coupling});
+  var p=state.sol.peak,x=p/(N-1);
+  $("fVal").textContent=fmtF(state.freq);$("lVal").textContent=state.level+" dB";
+  $("dVal").textContent=state.zeta.toFixed(2);$("cVal").textContent=Math.round(state.coupling);
+  $("sPeak").textContent=(x*LENGTH_MM).toFixed(1)+" mm";
+  $("sCF").textContent=fmtF(cfAt(x));
+  var mx=Math.max.apply(null,state.sol.env);
+  $("sAmp").textContent=mx.toExponential(2);
+  var ph=state.sol.phase[p]-state.sol.phase[0];
+  while(ph>Math.PI)ph-=2*Math.PI;while(ph<-Math.PI)ph+=2*Math.PI;
+  $("sPhase").textContent=Math.abs(ph*180/Math.PI).toFixed(0)+"°";
+  $("sStiff").textContent=Math.round(stiffnessAt(0)/stiffnessAt(1)).toLocaleString()+"×";
+  draw(0);
+}
+function draw(phaseT){
+  var cv=$("cv");if(!cv||!cv.getContext)return;var ctx=null;
+  try{ctx=cv.getContext("2d");}catch(e){} if(!ctx)return;
+  var W=cv.width,H=cv.height,sol=state.sol;if(!sol)return;
+  ctx.clearRect(0,0,W,H);
+  var pad=46,pw=W-pad*2,midY=H*0.58,scaleY=H*0.42;
+  var mx=Math.max.apply(null,sol.env)||1;
+  ctx.strokeStyle="#263650";ctx.beginPath();ctx.moveTo(pad,midY);ctx.lineTo(pad+pw,midY);ctx.stroke();
+  ctx.fillStyle="#9fb3c8";ctx.font="13px sans-serif";
+  ctx.fillText("基部 Base（高頻）",pad,26);ctx.fillText("頂部 Apex（低頻）",pad+pw-130,26);
+  [0,0.25,0.5,0.75,1].forEach(function(x){var px=pad+x*pw;
+    ctx.fillText(fmtF(cfAt(x)),px-22,H-14);
+    ctx.strokeStyle="#1a2740";ctx.beginPath();ctx.moveTo(px,34);ctx.lineTo(px,H-30);ctx.stroke();});
+  // 包絡 ±
+  [1,-1].forEach(function(s){ctx.strokeStyle="#f59e0b";ctx.lineWidth=2;ctx.beginPath();
+    for(var i=0;i<N;i++){var px=pad+i/(N-1)*pw,py=midY-s*(sol.env[i]/mx)*scaleY;
+      i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();});
+  // 瞬時位移（相位動畫：以慢速相位呈現）
+  ctx.strokeStyle="#22d3ee";ctx.lineWidth=2.5;ctx.beginPath();
+  for(var i=0;i<N;i++){var y=sol.Y[i];
+    var v=(y[0]*Math.cos(phaseT)-y[1]*Math.sin(phaseT))/mx;
+    var px=pad+i/(N-1)*pw,py=midY-v*scaleY;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+  ctx.stroke();
+  var pxp=pad+sol.peak/(N-1)*pw;
+  ctx.strokeStyle="#f472b6";ctx.setLineDash([5,5]);ctx.beginPath();
+  ctx.moveTo(pxp,34);ctx.lineTo(pxp,H-30);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#f472b6";ctx.fillText("峰值 "+(sol.peak/(N-1)*LENGTH_MM).toFixed(1)+" mm",Math.min(pxp+6,W-110),48);
+}
+var rafId=null;
+function animate(ts){draw(ts/280);rafId=(typeof requestAnimationFrame==="function")?requestAnimationFrame(animate):null;}
+function bind(){
+  $("freq").addEventListener("input",function(e){state.freq=Math.round(100*Math.pow(120,e.target.value/1000));update();});
+  $("level").addEventListener("input",function(e){state.level=+e.target.value;update();});
+  $("damp").addEventListener("input",function(e){state.zeta=e.target.value/100;update();});
+  $("coup").addEventListener("input",function(e){state.coupling=+e.target.value;update();});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-f]"),function(b){
+    b.addEventListener("click",function(){state.freq=+b.getAttribute("data-f");
+      $("freq").value=Math.round(1000*Math.log(state.freq/100)/Math.log(120));update();});});
+  var audioCtx=null,osc=null;
+  $("playBtn").addEventListener("click",function(){
+    try{
+      if(osc){osc.stop();osc=null;$("playBtn").textContent="▶ 播放純音";return;}
+      var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+      audioCtx=audioCtx||new AC();osc=audioCtx.createOscillator();
+      var g=audioCtx.createGain();g.gain.value=0.05;
+      osc.frequency.value=state.freq;osc.connect(g);g.connect(audioCtx.destination);osc.start();
+      $("playBtn").textContent="⏸ 停止";
+    }catch(e){osc=null;}
+  });
+  state.freq=Math.round(100*Math.pow(120,520/1000));
+  update();
+  if(typeof requestAnimationFrame==="function")rafId=requestAnimationFrame(animate);
+}
+if(document.body)bind();else document.addEventListener("DOMContentLoaded",bind); // script 在 DOM 之後，可立即初始化
+window.__app={N:N,cfAt:cfAt,placeOfFreq:placeOfFreq,stiffnessAt:stiffnessAt,solve:solve,
+  peakIndex:peakIndex,displacementAt:displacementAt,state:state,update:update};
+</script></body></html>
